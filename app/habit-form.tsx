@@ -1,10 +1,10 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useHabits } from '@/hooks/useHabits';
+import { useHabitContext } from '@/contexts/HabitContext';
 import type { CompletionType, Habit } from '@/types/habit';
 import { COMPLETION_TYPE_LABELS, DAY_LABELS } from '@/types/habit';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
     Alert,
     KeyboardAvoidingView,
@@ -28,11 +28,10 @@ function generateId(): string {
 
 export default function HabitFormScreen() {
     const router = useRouter();
-    const navigation = useNavigation();
     const { id } = useLocalSearchParams<{ id?: string }>();
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
-    const { habits, addHabit, updateHabit } = useHabits();
+    const { habits, addHabit, updateHabit } = useHabitContext();
 
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -57,13 +56,6 @@ export default function HabitFormScreen() {
             }
         }
     }, [id, habits]);
-
-    // Update header title for edit mode
-    useLayoutEffect(() => {
-        navigation.setOptions({
-            title: isEditing ? 'Edit Habit' : 'New Habit',
-        });
-    }, [isEditing, navigation]);
 
     const toggleDay = (index: number) => {
         setFrequencyDays((prev) => {
@@ -97,27 +89,33 @@ export default function HabitFormScreen() {
         }
 
         try {
-            const habitData: Habit = {
-                id: id ?? generateId(),
+            const sharedFields = {
                 name: trimmedName,
                 description: description.trim(),
                 completionType,
                 targetValue:
                     completionType !== 'boolean' ? parseFloat(targetValue) : undefined,
                 frequencyDays,
-                completions: {},
-                createdAt: new Date().toISOString(),
             };
 
             if (isEditing) {
-                // Preserve existing completions and createdAt
                 const existing = habits.find((h) => h.id === id);
-                if (existing) {
-                    habitData.completions = existing.completions;
-                    habitData.createdAt = existing.createdAt;
+                if (!existing) {
+                    Alert.alert('Error', 'Habit not found.');
+                    return;
                 }
+                const habitData: Habit = {
+                    ...existing,
+                    ...sharedFields,
+                };
                 await updateHabit(habitData);
             } else {
+                const habitData: Habit = {
+                    ...sharedFields,
+                    id: generateId(),
+                    completions: {},
+                    createdAt: new Date().toISOString(),
+                };
                 await addHabit(habitData);
             }
 

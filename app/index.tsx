@@ -1,6 +1,6 @@
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useHabits } from '@/hooks/useHabits';
+import { useHabitContext } from '@/contexts/HabitContext';
 import type { Habit } from '@/types/habit';
 import { COMPLETION_TYPE_LABELS, DAY_LABELS } from '@/types/habit';
 import { useFocusEffect } from '@react-navigation/native';
@@ -30,7 +30,7 @@ export default function HabitListScreen() {
         isCompletedToday,
         isDueToday,
         refresh,
-    } = useHabits();
+    } = useHabitContext();
 
     // Refresh habits whenever the screen comes into focus
     useFocusEffect(
